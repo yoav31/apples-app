@@ -1,4 +1,4 @@
-# 🍎 Apples App
+# Apples App
 
 A small "Hello World" web application that reads from MongoDB and shows **how many apples are in the database**.
 
@@ -82,27 +82,16 @@ Each component runs in **its own container**. Only HAProxy is published to the h
 
 ### Run
 
-**1. Clone the repository**
+**1. Clone the repository and run**
 
 ```bash
-git clone <repo-url>
-```
-
-**2. Go into the project folder**
-
-```bash
+git clone https://github.com/yoav31/apples-app.git
 cd apples-app
-```
-
-**3. Deploy**
-
-Builds the image, starts all containers and runs the tests:
-
-```bash
 ./scripts/deploy.sh
 ```
 
-**4. Open the app**
+
+**2. Open the app**
 
 Open **http://localhost:8088** in a browser.
 
