@@ -152,23 +152,6 @@ The data lives in the named volume `mongo-data`, so it survives container restar
 
 ## Network topology
 
-```
-                      host port 8088
-                            │
-              ┌─────────────▼─────────────┐
- frontend     │          haproxy          │
- network      └─────────────┬─────────────┘
-              ┌─────────────┴─────────────┐
-              ▼                           ▼
-        ┌──────────┐                ┌──────────┐
-        │   app1   │                │   app2   │   ← on both networks
-        └─────┬────┘                └─────┬────┘
-              └─────────────┬─────────────┘
- backend      ┌─────────────▼─────────────┐
- network      │           mongo           │
-              └───────────────────────────┘
-```
-
 | Network | Members | Purpose |
 |---|---|---|
 | `frontend` | haproxy, app1, app2 | The load balancer talks to the apps |
