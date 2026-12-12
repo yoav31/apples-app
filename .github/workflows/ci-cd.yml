@@ -1,0 +1,67 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:         
+
+jobs:
+
+  test:
+    name: Provision from scratch and test
+    runs-on: ubuntu-latest    
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Make the scripts executable
+        run: chmod +x scripts/*.sh
+
+      - name: Provision from scratch and run tests
+        run: ./scripts/deploy.sh
+
+      - name: Show container logs if something failed
+        if: failure()
+        run: docker compose logs
+
+      - name: Clean up
+        if: always()
+        run: ./scripts/destroy.sh
+
+  
+  publish:
+    name: Build and publish the app image
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write         
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # temporary token GitHub creates for every run
+
+      - name: Create image name and tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/apples-app
+          tags: |
+            type=raw,value=latest
+            type=sha
+
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
