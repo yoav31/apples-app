@@ -6,23 +6,6 @@ The whole architecture (Node.js app, MongoDB and an HAProxy load balancer) runs 
 
 ---
 
-## Table of contents
-
-- [Architecture](#architecture)
-- [Quick start](#quick-start)
-- [Project structure](#project-structure)
-- [Components](#components)
-- [Network topology](#network-topology)
-- [Scripts](#scripts)
-- [Tests](#tests)
-- [CI/CD pipeline](#cicd-pipeline)
-- [Design decisions](#design-decisions)
-- [Troubleshooting](#troubleshooting)
-- [Possible improvements](#possible-improvements)
-- [Use of AI](#use-of-ai)
-
----
-
 ## Architecture
 
 ```mermaid
@@ -235,19 +218,6 @@ APP_PORT=9090 ./scripts/deploy.sh
 | 4 | The load balancer works | 10 requests are served by 2 different app containers |
 | 5 | The database is isolated | Port `27017` is not reachable from the host |
 
-Example output:
-
-```
-==> Running tests
-  PASS health endpoint returns OK
-  PASS page shows 5 apples, same as the database (5)
-  PASS containers running: app1 app2 haproxy mongo
-  PASS load balancer used 2 different app containers in 10 requests
-  PASS MongoDB is not exposed outside the Docker network
-
-All tests passed.
-```
-
 ### Failover demo
 
 Stop one app container and the site keeps working:
@@ -261,27 +231,9 @@ docker start apples-app1
 
 The response header `X-Server` shows which container answered: `curl -sI localhost:8088 | grep -i x-server`
 
-#### When is an app declared DOWN?
-
-HAProxy marks an app **DOWN** after **3 failed health checks in a row** (`fall 3`), and stops sending it traffic. How long that takes depends on how the app failed:
-
-| Settings in `haproxy.cfg` | Value | Meaning |
-|---|---|---|
-| `inter` | 5s | Check every 5 seconds while the app is healthy |
-| `fastinter` | 1s | After the first failure, check every second |
-| `fall` | 3 | 3 failures in a row → DOWN |
-| `rise` | 2 | 2 successes in a row → back UP |
-| `timeout connect` / `timeout check` | 3s / 2s | How long one check waits for a connection / for the answer |
-
-| How the app failed | Why | Time until DOWN |
-|---|---|---|
-| **Container stopped** (`docker stop`, host down) | Its IP is gone, so every check waits for the 3s connect timeout: up to 5s until the next check, then 3 checks of 3s with 1s between them | **about 11–16 seconds** (measured: 13–16s) |
-| **Process crashed, or `/health` returns an error** | Each check fails immediately (connection refused or non-200) | **about 2–7 seconds** |
-
-- **Until the app is DOWN**, HAProxy can still send it requests, but every failed request is retried on the other container (`retries`, `option redispatch`, `retry-on`). Users wait a little longer but get no errors.
-- **Failed user requests do not count** toward DOWN. Only the active health checks decide.
-- **Coming back:** after `docker start`, 2 successful checks bring the app back UP, in about 1–6 seconds (measured: 6s).
-- **Faster detection** is possible with a lower `inter` or `fall`, at the cost of more checks and more false alarms from short hiccups.
+- **Right away**, HAProxy retries any failed request on the other container, so users get no errors.
+- **After 3 failed health checks in a row**, HAProxy marks `app1` DOWN and stops sending it traffic: about 15 seconds for a stopped container, a few seconds if `/health` returns an error.
+- **After `docker start`**, 2 successful checks bring `app1` back (about 6 seconds).
 
 ---
 
@@ -351,9 +303,9 @@ flowchart LR
 - **HTTPS** on HAProxy with a TLS certificate.
 - **A deeper `/health` check**: also ping MongoDB, so the health checks mark an app unhealthy when it cannot reach the database (today `/health` only shows that the Node.js process is running).
 - **Continuous deployment to the cloud**: extend the pipeline with a third job that deploys the published image to a server (for example AWS EC2 or EKS, provisioned with Terraform).
-- **Static checks in the pipeline**: ShellCheck for the scripts and Hadolint for the Dockerfile.
 - **Monitoring** with Prometheus and Grafana.
 - **Kubernetes manifests** instead of Compose, for real scaling.
+- **Docker Swarm** as a lighter step up from Compose: it reuses the same `docker-compose.yml` format, runs the app on several machines, and adds replicas and rolling updates.
 
 ---
 
