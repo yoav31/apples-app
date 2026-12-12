@@ -47,7 +47,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}   # temporary token GitHub creates for every run
+          password: ${{ secrets.GITHUB_TOKEN }}  
 
       - name: Create image name and tags
         id: meta
