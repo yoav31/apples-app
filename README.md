@@ -31,7 +31,7 @@ flowchart TB
 
     subgraph host["Linux host (Docker)"]
         subgraph frontend["network: frontend"]
-            haproxy["🔀 haproxy<br/>Load balancer<br/>port 80 → host 8088"]
+            haproxy["🔀 haproxy<br/>Load balancer<br/>host port 8088"]
         end
 
         app1["🟢 app1<br/>Node.js + Express<br/>port 3000"]
@@ -135,7 +135,7 @@ apples-app/
 
 | Component | Image | Role | Exposed to host |
 |---|---|---|---|
-| **haproxy** | `haproxy:3.0-alpine` | Load balancer and the single entry point | ✅ port `8088` → `80` |
+| **haproxy** | `haproxy:3.0-alpine` | Load balancer and the single entry point | ✅ `8088 → 80` |
 | **app1**, **app2** | built from `app/Dockerfile` (`node:22-alpine`) | Express web server that reads from MongoDB | ❌ |
 | **mongo** | `mongo:7` | Database holding the fruits collection | ❌ |
 
@@ -291,7 +291,7 @@ The pipeline is defined in [`.github/workflows/ci-cd.yml`](.github/workflows/ci-
 
 ```mermaid
 flowchart LR
-    push(["git push / pull request"]) --> test
+    push(["git push /<br/>pull request"]) --> test
     subgraph test["Job 1: test"]
         direction TB
         t1["Clean Ubuntu VM"] --> t2["./scripts/deploy.sh<br/>provision from scratch"] --> t3["./scripts/test.sh<br/>5 checks"] --> t4["./scripts/destroy.sh"]
