@@ -10,7 +10,6 @@ const DB_NAME = process.env.DB_NAME || "fruitsdb";
 const app = express();
 const client = new MongoClient(MONGO_URL);
 
-// Main page: read the apples document from MongoDB and show its qty
 app.get("/", async (req, res) => {
   try {
     const apples = await client
