@@ -294,7 +294,7 @@ flowchart LR
 
 ## Use of AI
 
-As requested in the exercise instructions: I used **Claude** (Anthropic) as an AI assistant while building this project. It helped me plan the architecture, write and review the code, and debug issues during development (for example, finding that ports 80 and 8080 were already taken on my machine). I reviewed and ran every part myself and can explain each design decision.
+As requested in the exercise instructions: I used **Claude** (Anthropic) as an AI assistant while building this project. It helped me plan the architecture, write and review the code, and compare options before choosing (for example, deciding between Nginx and HAProxy as the load balancer: I moved to HAProxy for its built-in active health checks). I reviewed and ran every part myself and can explain each design decision.
 
 ---
 
