@@ -1,0 +1,64 @@
+x-app: &app
+  build: ./app
+  image: apples-app:latest
+  environment:
+    MONGO_URL: mongodb://mongo:27017    
+    DB_NAME: fruitsdb
+  depends_on:
+    mongo:
+      condition: service_healthy        
+  networks:
+    - frontend                         
+    - backend                         
+  restart: unless-stopped
+
+services:
+
+  haproxy:
+    image: haproxy:3.0-alpine
+    container_name: apples-haproxy
+    ports:
+      - "${APP_PORT:-8088}:80"          # host:container (host port configurable, default 8088)
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      app1:
+        condition: service_healthy
+      app2:
+        condition: service_healthy
+    networks:
+      - frontend                        # NOT on backend: haproxy cannot reach the DB
+    restart: unless-stopped
+
+  app1:
+    <<: *app
+    container_name: apples-app1
+    hostname: app1                      
+
+  app2:
+    <<: *app
+    container_name: apples-app2
+    hostname: app2
+
+
+  mongo:
+    image: mongo:7
+    container_name: apples-mongo
+    volumes:
+      - mongo-data:/data/db                              # data survives restarts
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro      # seed script, runs on first start
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+
+networks:
+  frontend:     # haproxy <-> apps
+  backend:      # apps <-> mongo
