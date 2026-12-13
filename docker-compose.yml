@@ -27,7 +27,7 @@ services:
       app2:
         condition: service_healthy
     networks:
-      - frontend                        # NOT on backend: haproxy cannot reach the DB
+      - frontend                        
     restart: unless-stopped
 
   app1:
